@@ -9,4 +9,3 @@ Latest Backup.json
 *.bat
 # Convex AI helper files — duplicated in .claude/skills (which Claude Code actually loads)
 .agents/
-AGENTS.md
