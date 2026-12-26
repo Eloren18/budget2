@@ -1,0 +1,62 @@
+name: Deploy to GitHub Pages
+
+# Publishes the year budget app to GitHub Pages.
+# Runs automatically on every push to main, and can also be started
+# by hand from the repo's Actions tab (Run workflow).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Permissions the deploy needs.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one deploy at a time; a newer push cancels an in-flight run.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+# Two jobs on purpose. The deploy step looks the uploaded site up by name, and
+# when it ran in the same job straight after the upload it sometimes asked
+# before GitHub had listed the artifact ("No artifacts named github-pages were
+# found"), failing the run although the upload had worked. A separate deploy
+# job starts a little later, and it tries once more if the first look fails.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          # Publish the whole repo root (matches the old branch-based deploy).
+          path: "."
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait before trying again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy to GitHub Pages (second try)
+        id: retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5

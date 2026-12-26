@@ -1,0 +1,8 @@
+{
+  "name": "year-budget-app",
+  "private": true,
+  "description": "Year budget app — static frontend (index.html) + Convex backend (convex/)",
+  "devDependencies": {
+    "convex": "^1.17.0"
+  }
+}

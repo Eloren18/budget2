@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://cdn.jsdelivr.net https://esm.run https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud http://localhost:* ws://localhost:* https://esm.sh https://cdn.jsdelivr.net https://esm.run https://unpkg.com; base-uri 'self'; object-src 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#10205a">
+<title>Year Budget</title>
+<style>
+  :root {
+    --bg: #e4eaf8; --card: #f5f7fd; --ink: #0f1b45; --soft: #465280; --line: #bcc7e4;
+    --green: #2447c9; --ok: #0b6474; --ok-bg: #d3eff3; --red: #b0174f; --red-bg: #fbdfe9; --wall: #10205a;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--wall); }
+  body { margin: 0; color: var(--ink); font: 16px/1.4 "Avenir Next", "Century Gothic", "Segoe UI", system-ui, sans-serif; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background:
+    linear-gradient(115deg, rgba(64,196,214,.55) 0 22%, transparent 22%),
+    linear-gradient(245deg, rgba(128,88,206,.55) 0 28%, transparent 28%),
+    linear-gradient(160deg, transparent 55%, rgba(40,104,222,.6) 55% 78%, transparent 78%),
+    linear-gradient(20deg, rgba(22,160,190,.45) 0 18%, transparent 18%),
+    linear-gradient(300deg, transparent 60%, rgba(164,124,232,.35) 60% 85%, transparent 85%),
+    linear-gradient(75deg, transparent 40%, rgba(255,255,255,.07) 40% 52%, transparent 52%),
+    var(--wall); }
+  main { max-width: 680px; margin: 0 auto; padding: 16px 14px 48px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; color: #fff; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: .08em; text-transform: uppercase; }
+  .year { display: flex; align-items: center; gap: 4px; }
+  .year b { font-size: 20px; min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 0; min-width: 40px; min-height: 40px; cursor: pointer; }
+  button:hover { border-color: var(--green); }
+  :focus-visible { outline: 2px solid #ff9f1c; outline-offset: 2px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .tile, .chart, .months { background-color: var(--card); clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
+  .tile { padding: 10px 12px; background-image: linear-gradient(140deg, transparent 62%, rgba(36,71,201,.16) 62% 80%, rgba(64,196,214,.28) 80%); }
+  .tile.saved { background-image: linear-gradient(140deg, transparent 62%, rgba(64,196,214,.22) 62% 80%, rgba(11,100,116,.28) 80%); }
+  .tile.over { background-image: linear-gradient(140deg, transparent 62%, rgba(128,88,206,.2) 62% 80%, rgba(176,23,79,.26) 80%); }
+  .tile span { display: block; font-size: 13px; color: var(--soft); }
+  .tile b { display: block; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tile small { font-size: 12px; color: var(--soft); }
+  .tile.over b { color: var(--red); }
+  .tile.saved b { color: var(--ok); }
+  .chart { padding: 14px 12px 8px; margin: 8px 0; background-image: linear-gradient(200deg, rgba(64,196,214,.14) 0 30%, transparent 30%), linear-gradient(25deg, rgba(128,88,206,.1) 0 24%, transparent 24%); }
+  .bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 120px; align-items: end; }
+  .col { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+  .col i { display: block; }
+  .col .ok { background: linear-gradient(160deg, #3f7ae6 0 50%, var(--green) 50%); }
+  .col .ov { background: linear-gradient(160deg, #d6447a 0 50%, var(--red) 50%); }
+  .col .tick { position: absolute; left: -2px; right: -2px; height: 2px; background: var(--ink); }
+  .labels { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-top: 4px; font-size: 12px; color: var(--soft); text-align: center; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--soft); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+  .legend .lt { height: 2px; vertical-align: 3px; background: var(--ink); }
+  .row { padding: 10px 12px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row.now { background: linear-gradient(100deg, rgba(64,196,214,.2) 0 34%, transparent 34%); box-shadow: inset 4px 0 0 #17a2b8; }
+  .rhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 24px; margin-bottom: 6px; }
+  .rhead b { font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 14px; }
+  .rhead .sp { margin-left: auto; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .chip { font-size: 13px; padding: 2px 10px; font-variant-numeric: tabular-nums; white-space: nowrap; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+  .chip.over { background: var(--red-bg); color: var(--red); }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); }
+  .fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .fields label { font-size: 12px; color: var(--soft); display: block; }
+  .fields input, .rline input[type=text] { width: 100%; min-width: 0; font: inherit; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 0; padding: 8px 8px; min-height: 40px; }
+  .fields input { margin-top: 2px; }
+  input::placeholder { color: #66729c; }
+  details.rec { margin-top: 6px; }
+  details.rec summary { font-size: 13px; color: var(--soft); cursor: pointer; padding: 8px 0 4px; font-variant-numeric: tabular-nums; }
+  .rline { display: grid; grid-template-columns: 28px minmax(0, 1fr) 92px 40px; gap: 6px; align-items: center; margin-top: 6px; }
+  .rline input[type=checkbox] { width: 22px; height: 22px; margin: 0 3px; accent-color: var(--green); }
+  .rline.off input[type=text] { color: #66729c; text-decoration: line-through; }
+  .rline.add { grid-template-columns: minmax(0, 1fr) 92px 40px; padding-left: 34px; }
+  @media (max-width: 460px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rline.add { padding-left: 0; }
+  }
+  .chart h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); display: flex; justify-content: space-between; gap: 8px; }
+  .chart h2 span { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .col.pair { flex-direction: row; align-items: flex-end; gap: 2px; }
+  .col.pair i { flex: 1; }
+  .col .inc { background: linear-gradient(160deg, #4cc7d8 0 50%, #17a2b8 50%); }
+  .col .rc { background: linear-gradient(160deg, #9a78de 0 50%, #7a54c8 50%); }
+  .col .sv { background: linear-gradient(160deg, #2a98aa 0 50%, var(--ok) 50%); }
+  header { gap: 8px; }
+  header h1 { margin-right: auto; }
+  #acctBtn { position: relative; padding: 0 12px; }
+  .dot { display: inline-block; width: 9px; height: 9px; margin-left: 8px; background: #8b95b8; transform: rotate(45deg); }
+  .dot.on { background: #17a2b8; } .dot.busy { background: #e0a800; } .dot.err { background: var(--red); }
+  body.gated main { display: none; }
+  .gate { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 20px; }
+  body.gated .gate { display: flex; }
+  .panel { width: 100%; max-width: 380px; background: var(--card); padding: 22px 20px; clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); background-image: linear-gradient(140deg, transparent 70%, rgba(36,71,201,.14) 70% 84%, rgba(64,196,214,.26) 84%); }
+  .panel h2 { margin: 0 0 14px; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; }
+  .panel label { display: block; font-size: 13px; color: var(--soft); margin-bottom: 4px; }
+  .panel input, dialog input { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 0; padding: 8px; min-height: 44px; }
+  .panel .go, dialog .go { width: 100%; margin-top: 10px; min-height: 44px; background: var(--ink); color: #fff; border-color: var(--ink); }
+  .panel .go:disabled { opacity: .55; cursor: default; }
+  .linkb { border: 0; background: none; color: var(--green); text-decoration: underline; min-height: 40px; padding: 0; margin-top: 6px; }
+  .err { color: var(--red); font-size: 14px; margin: 10px 0 0; }
+  dialog { border: 0; padding: 20px; width: calc(100% - 28px); max-width: 400px; background: var(--card); color: var(--ink); }
+  dialog::backdrop { background: rgba(8,16,48,.6); }
+  dialog h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; }
+  dialog h3 { margin: 18px 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+  dialog p { margin: 0 0 10px; word-break: break-all; }
+  .arow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; word-break: break-all; }
+  .aadd { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; margin-top: 6px; }
+  .dfoot { display: flex; gap: 8px; margin-top: 16px; }
+  .dfoot button { flex: 1; min-height: 44px; }
+</style>
+</head>
+<body class="gated">
+<main>
+  <header>
+    <h1>Year Budget</h1>
+    <div class="year">
+      <button id="prevY" aria-label="Previous year">&#8249;</button>
+      <b id="yearLbl" aria-live="polite"></b>
+      <button id="nextY" aria-label="Next year">&#8250;</button>
+    </div>
+    <button id="acctBtn" aria-label="Account">Account<span class="dot" id="dot"></span></button>
+  </header>
+
+  <section class="tiles" aria-label="Year totals">
+    <div class="tile"><span>Income</span><b id="tInc"></b><small id="tLeft"></small></div>
+    <div class="tile"><span>Spent</span><b id="tExp"></b><small id="tAvg"></small></div>
+    <div class="tile saved"><span>Saved</span><b id="tSav"></b><small id="tRate"></small></div>
+    <div class="tile over"><span>Over budget</span><b id="tOver"></b><small id="tOverN"></small></div>
+  </section>
+
+  <section class="chart">
+    <h2>Spent against budget</h2>
+    <div class="bars" id="bars"></div>
+    <div class="labels"></div>
+    <div class="legend">
+      <span><i style="background:var(--green)"></i>Spent</span>
+      <span><i style="background:var(--red)"></i>Over budget</span>
+      <span><i class="lt"></i>Budget</span>
+    </div>
+  </section>
+
+  <section class="chart">
+    <h2>Income and spending</h2>
+    <div class="bars" id="barsInc"></div>
+    <div class="labels"></div>
+    <div class="legend">
+      <span><i style="background:#17a2b8"></i>Income</span>
+      <span><i style="background:var(--green)"></i>Spent</span>
+    </div>
+  </section>
+
+  <section class="chart">
+    <h2>What the spending is made of</h2>
+    <div class="bars" id="barsRec"></div>
+    <div class="labels"></div>
+    <div class="legend">
+      <span><i style="background:#7a54c8"></i>Recurring</span>
+      <span><i style="background:var(--green)"></i>Other</span>
+    </div>
+  </section>
+
+  <section class="chart">
+    <h2>Saved so far <span id="savEnd"></span></h2>
+    <div class="bars" id="barsSav"></div>
+    <div class="labels"></div>
+  </section>
+
+  <section class="months" id="months" aria-label="Months"></section>
+</main>
+
+<div class="gate" id="gate">
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <h2 id="gateTitle">Year Budget</h2>
+    <div id="step1">
+      <label for="authEmail">Email</label>
+      <input id="authEmail" type="email" autocomplete="email" inputmode="email">
+      <button class="go" id="authSend" disabled>Send me a code</button>
+    </div>
+    <div id="step2" hidden>
+      <label for="authCode">Code from the email</label>
+      <input id="authCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <button class="go" id="authVerify">Sign in</button>
+      <button class="linkb" id="authBack">Use another email</button>
+    </div>
+    <p class="err" id="authError" role="alert" hidden></p>
+  </div>
+</div>
+
+<dialog id="acct" aria-labelledby="acctTitle">
+  <h2 id="acctTitle">Account</h2>
+  <p id="acctEmail"></p>
+  <div id="adminBox" hidden>
+    <h3>People who can sign in</h3>
+    <div id="accessList"></div>
+    <div class="aadd">
+      <input id="accessEmail" type="email" placeholder="Email to invite" aria-label="Email to invite">
+      <button id="accessAdd" aria-label="Invite">+</button>
+    </div>
+    <p class="err" id="accessErr" role="alert" hidden></p>
+  </div>
+  <div class="dfoot">
+    <button id="signOut">Sign out</button>
+    <button id="acctClose">Close</button>
+  </div>
+</dialog>
+
+<script type="module">
+"use strict";
+const KEY = "yearBudget_v1", SESSION_KEY = "yearBudgetSession_v1";
+// Production backend. (Local testing can point elsewhere via localStorage "yearBudgetConvexUrl".)
+const CONVEX_URL = localStorage.getItem("yearBudgetConvexUrl") || "https://blessed-snake-497.convex.cloud";
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const FIELDS = [["inc","Income"],["bud","Budget"],["exp","Other spent"],["sav","Saved"]];
+const eur = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const $ = (id) => document.getElementById(id);
+const today = new Date();
+let year = today.getFullYear();
+const nowK = K(year, today.getMonth() + 1);
+let data = load();
+
+function K(y, m) { return y * 12 + (Number(m) - 1); }
+function tidy(d) {
+  if (!d || typeof d !== "object" || !d.years || typeof d.years !== "object") return null;
+  if (!Array.isArray(d.rec)) d.rec = [];
+  d.updatedAt = Number(d.updatedAt) || 0;
+  return d;
+}
+function load() {
+  try { const d = tidy(JSON.parse(localStorage.getItem(KEY))); if (d) return d; } catch (e) {}
+  return { updatedAt: 0, years: {}, rec: [] };
+}
+function save() {
+  data.updatedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  cloudPush();
+}
+function cell(y, m, make) {
+  let Y = data.years[y];
+  if (!Y) { if (!make) return null; Y = data.years[y] = { m: {} }; }
+  if (!Y.m) Y.m = {};
+  let c = Y.m[m];
+  if (!c) { if (!make) return null; c = Y.m[m] = {}; }
+  return c;
+}
+function val(y, m, f) {
+  const c = cell(y, m);
+  return c && typeof c[f] === "number" ? c[f] : null;
+}
+function parse(s) {
+  s = String(s).replace(/[€\s]/g, "");
+  if (s === "") return null;
+  if (s.indexOf(",") > -1 && s.indexOf(".") > -1) s = s.replace(/[.,](?=\d{3}(\D|$))/g, "");
+  s = s.replace(",", ".");
+  const n = Number(s);
+  return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+// A month without its own budget uses the last budget entered before it.
+function budget(y, m) {
+  const years = Object.keys(data.years).map(Number).filter((k) => k <= y).sort((a, b) => b - a);
+  for (const yy of years) {
+    for (let k = yy === y ? m : 12; k >= 1; k--) {
+      const b = val(yy, k, "bud");
+      if (b != null) return b;
+    }
+  }
+  return null;
+}
+
+// Recurring expenses. Each has a list of amount changes (ch, by month index k):
+// an amount holds from its month until the next change, so editing never rewrites earlier months.
+// "end" = first month it no longer exists. A month can skip one via cell.off[id].
+function recAmt(r, k) {
+  if (!r.ch || !r.ch.length || k < r.ch[0].k || (r.end != null && k >= r.end)) return null;
+  let a = null;
+  for (const c of r.ch) if (c.k <= k) a = c.a;
+  return a;
+}
+function isOff(y, m, id) { const c = cell(y, m); return !!(c && c.off && c.off[id]); }
+function recOf(y, m) {
+  const k = K(y, m);
+  let n = 0, t = 0;
+  data.rec.forEach((r) => {
+    const a = recAmt(r, k);
+    if (a == null) return;
+    n++;
+    if (!isOff(y, m, r.id)) t += a;
+  });
+  return { n: n, total: t };
+}
+function findRec(id) { return data.rec.find((r) => r.id === id) || null; }
+function setAmt(r, k, a) {
+  const c = r.ch.find((x) => x.k === k);
+  if (c) { c.a = a; return; }
+  r.ch.push({ k: k, a: a });
+  r.ch.sort((x, z) => x.k - z.k);
+}
+function removeRec(r, k) {
+  if (k <= r.ch[0].k) { data.rec.splice(data.rec.indexOf(r), 1); return; }
+  r.end = k;
+  r.ch = r.ch.filter((c) => c.k < k);
+}
+// What was spent in a month, split in recurring and other.
+// Months still to come count only once something is typed in.
+function parts(y, m) {
+  const own = val(y, m, "exp");
+  if (K(y, m) > nowK && own == null) return null;
+  const r = recOf(y, m);
+  if (own == null && !r.n) return null;
+  return { rec: r.total, other: own || 0, total: (own || 0) + r.total };
+}
+function spent(y, m) { const p = parts(y, m); return p ? p.total : null; }
+function over(y, m) {
+  const e = spent(y, m), b = budget(y, m);
+  return e != null && b != null ? e - b : null;
+}
+
+function el(tag, cls, txt) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+function textInput(ph, label) {
+  const i = el("input");
+  i.type = "text"; i.autocomplete = "off";
+  if (ph) i.placeholder = ph;
+  if (label) i.setAttribute("aria-label", label);
+  return i;
+}
+
+function build() {
+  $("yearLbl").textContent = year;
+  const host = $("months");
+  host.textContent = "";
+  for (let m = 1; m <= 12; m++) {
+    const row = el("div", "row" + (K(year, m) === nowK ? " now" : ""));
+    const head = el("div", "rhead");
+    head.appendChild(el("b", "", MONTHS[m - 1]));
+    const sp = el("span", "sp"); sp.id = "sp" + m; head.appendChild(sp);
+    const chip = el("span"); chip.id = "chip" + m; head.appendChild(chip);
+    const fields = el("div", "fields");
+    FIELDS.forEach((f) => {
+      const lab = el("label", "", f[1]);
+      const inp = textInput();
+      inp.inputMode = "decimal";
+      inp.dataset.m = m; inp.dataset.f = f[0];
+      const v = val(year, m, f[0]);
+      inp.value = v == null ? "" : String(v);
+      lab.appendChild(inp);
+      fields.appendChild(lab);
+    });
+    const det = el("details", "rec");
+    det.dataset.m = m;
+    const sum = el("summary"); sum.id = "rsum" + m; det.appendChild(sum);
+    const list = el("div"); list.id = "rec" + m; det.appendChild(list);
+    row.appendChild(head); row.appendChild(fields); row.appendChild(det);
+    host.appendChild(row);
+    renderRec(m);
+  }
+  document.querySelectorAll(".labels").forEach((labels) => {
+    labels.textContent = "";
+    MONTHS.forEach((n) => labels.appendChild(el("span", "", n.charAt(0))));
+  });
+  refresh();
+}
+
+function renderRec(m) {
+  const host = $("rec" + m), k = K(year, m);
+  host.textContent = "";
+  data.rec.forEach((r) => {
+    const a = recAmt(r, k);
+    if (a == null) return;
+    const off = isOff(year, m, r.id);
+    const line = el("div", "rline" + (off ? " off" : ""));
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = !off;
+    cb.dataset.ro = r.id; cb.setAttribute("aria-label", "Counts in " + MONTHS[m - 1]);
+    const name = textInput("", "Name"); name.value = r.name; name.dataset.rn = r.id;
+    const amt = textInput("", "Amount"); amt.inputMode = "decimal"; amt.value = String(a); amt.dataset.ra = r.id;
+    const del = el("button", "", "\u2715"); del.dataset.rdel = r.id; del.setAttribute("aria-label", "Remove " + r.name + " from " + MONTHS[m - 1] + " on");
+    line.appendChild(cb); line.appendChild(name); line.appendChild(amt); line.appendChild(del);
+    host.appendChild(line);
+  });
+  const add = el("div", "rline add");
+  const nn = textInput("New recurring expense", "New recurring expense"); nn.dataset.newn = m;
+  const na = textInput("\u20ac", "Amount"); na.inputMode = "decimal"; na.dataset.newa = m;
+  const nb = el("button", "", "+"); nb.dataset.radd = m; nb.setAttribute("aria-label", "Add recurring expense");
+  add.appendChild(nn); add.appendChild(na); add.appendChild(nb);
+  host.appendChild(add);
+}
+// Rebuild the recurring lists, leaving alone the one being typed in.
+function renderRecAll() {
+  for (let m = 1; m <= 12; m++) {
+    const host = $("rec" + m);
+    if (host && !host.contains(document.activeElement)) renderRec(m);
+  }
+}
+
+function seg(cls, share) {
+  const s = el("i", cls);
+  s.style.height = (share * 100) + "%";
+  return s;
+}
+function text(id, t) { $(id).textContent = t; }
+
+function refresh() {
+  let inc = 0, exp = 0, sav = 0, ov = 0, nExp = 0, nOver = 0, max = 0, maxInc = 0, lastSav = 0;
+  const P = [null];
+  for (let m = 1; m <= 12; m++) {
+    const p = parts(year, m), e = p ? p.total : null, b = budget(year, m), o = over(year, m), r = recOf(year, m);
+    const i = val(year, m, "inc"), s = val(year, m, "sav");
+    P.push({ p: p, e: e, b: b, i: i, s: s });
+    inc += i || 0;
+    sav += s || 0;
+    if (s != null) lastSav = m;
+    if (e != null) { exp += e; nExp++; max = Math.max(max, e, b || 0); }
+    maxInc = Math.max(maxInc, i || 0, e || 0);
+    if (o != null && o > 0) { ov += o; nOver++; }
+    text("sp" + m, e != null ? "Spent " + eur.format(e) : "");
+    text("rsum" + m, r.n ? "Recurring \u00b7 " + eur.format(r.total) : "Recurring");
+    const chip = $("chip" + m);
+    chip.className = "";
+    chip.textContent = "";
+    if (o != null) {
+      chip.className = "chip " + (o > 0 ? "over" : "ok");
+      chip.textContent = o > 0 ? eur.format(o) + " over" : eur.format(-o) + " under";
+    }
+    const budInp = document.querySelector('input[data-m="' + m + '"][data-f="bud"]');
+    budInp.placeholder = val(year, m, "bud") == null && b != null ? String(b) : "";
+  }
+  text("tInc", eur.format(inc));
+  text("tExp", eur.format(exp));
+  text("tSav", eur.format(sav));
+  text("tOver", eur.format(ov));
+  text("tLeft", inc || exp || sav ? eur.format(inc - exp - sav) + " left" : "");
+  text("tAvg", nExp ? eur.format(exp / nExp) + " a month" : "");
+  text("tRate", inc > 0 && sav > 0 ? Math.round(sav / inc * 100) + "% of income" : "");
+  text("tOverN", nOver ? nOver + (nOver === 1 ? " month" : " months") : "");
+  text("savEnd", sav ? eur.format(sav) : "");
+
+  const bars = $("bars"), barsInc = $("barsInc"), barsRec = $("barsRec"), barsSav = $("barsSav");
+  [bars, barsInc, barsRec, barsSav].forEach((b) => { b.textContent = ""; });
+  let cum = 0;
+  for (let m = 1; m <= 12; m++) {
+    const d = P[m], name = MONTHS[m - 1];
+
+    const col = el("div", "col");
+    if (max > 0 && d.e != null) {
+      const okPart = d.b != null ? Math.min(d.e, d.b) : d.e, ovPart = d.e - okPart;
+      if (ovPart > 0) col.appendChild(seg("ov", ovPart / max));
+      if (okPart > 0) col.appendChild(seg("ok", okPart / max));
+      col.title = name + ": " + eur.format(d.e) + (d.b != null ? " of " + eur.format(d.b) : "");
+      if (d.b != null) {
+        const t = el("i", "tick");
+        t.style.bottom = "calc(" + (d.b / max * 100) + "% - 1px)";
+        col.appendChild(t);
+      }
+    }
+    bars.appendChild(col);
+
+    const c2 = el("div", "col pair");
+    if (maxInc > 0 && (d.i != null || d.e != null)) {
+      c2.appendChild(seg("inc", (d.i || 0) / maxInc));
+      c2.appendChild(seg("ok", (d.e || 0) / maxInc));
+      c2.title = name + ": income " + eur.format(d.i || 0) + ", spent " + eur.format(d.e || 0);
+    }
+    barsInc.appendChild(c2);
+
+    const c3 = el("div", "col");
+    if (max > 0 && d.p) {
+      if (d.p.other > 0) c3.appendChild(seg("ok", d.p.other / max));
+      if (d.p.rec > 0) c3.appendChild(seg("rc", d.p.rec / max));
+      c3.title = name + ": recurring " + eur.format(d.p.rec) + ", other " + eur.format(d.p.other);
+    }
+    barsRec.appendChild(c3);
+
+    const c4 = el("div", "col");
+    if (m <= lastSav && sav > 0) {
+      cum += d.s || 0;
+      if (cum > 0) c4.appendChild(seg("sv", cum / sav));
+      c4.title = name + ": " + eur.format(cum) + " saved so far";
+    }
+    barsSav.appendChild(c4);
+  }
+}
+function monthOf(node) { const d = node.closest("details.rec"); return d ? Number(d.dataset.m) : null; }
+
+function addRec(m) {
+  const nn = document.querySelector('[data-newn="' + m + '"]'), na = document.querySelector('[data-newa="' + m + '"]');
+  const name = nn.value.trim(), a = parse(na.value);
+  if (!name) { nn.focus(); return; }
+  if (a == null) { na.focus(); return; }
+  data.rec.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, ch: [{ k: K(year, m), a: a }], end: null });
+  save();
+  for (let i = 1; i <= 12; i++) renderRec(i);
+  refresh();
+  document.querySelector('[data-newn="' + m + '"]').focus();
+}
+
+const monthsEl = $("months");
+monthsEl.addEventListener("input", (ev) => {
+  const t = ev.target, d = t.dataset || {};
+  if (d.f) {
+    const n = parse(t.value), c = cell(year, d.m, true);
+    if (n == null) delete c[d.f]; else c[d.f] = n;
+  } else if (d.ra) {
+    const a = parse(t.value), r = findRec(d.ra);
+    if (a == null || !r) return;
+    setAmt(r, K(year, monthOf(t)), a);
+  } else if (d.rn) {
+    const r2 = findRec(d.rn);
+    if (!r2 || !t.value.trim()) return;
+    r2.name = t.value.trim();
+  } else return;
+  save();
+  refresh();
+});
+monthsEl.addEventListener("change", (ev) => {
+  const t = ev.target, d = t.dataset || {};
+  if (d.ro) {
+    const c = cell(year, monthOf(t), true);
+    if (!c.off) c.off = {};
+    if (t.checked) delete c.off[d.ro]; else c.off[d.ro] = 1;
+    t.closest(".rline").classList.toggle("off", !t.checked);
+    save();
+    refresh();
+  } else if (d.ra || d.rn) {
+    setTimeout(renderRecAll, 0);
+  }
+});
+monthsEl.addEventListener("click", (ev) => {
+  const t = ev.target, d = t.dataset || {};
+  if (d.rdel) {
+    const r = findRec(d.rdel);
+    if (!r) return;
+    removeRec(r, K(year, monthOf(t)));
+    save();
+    for (let i = 1; i <= 12; i++) renderRec(i);
+    refresh();
+  } else if (d.radd) {
+    addRec(Number(d.radd));
+  }
+});
+monthsEl.addEventListener("keydown", (ev) => {
+  const d = ev.target.dataset || {};
+  if (ev.key === "Enter" && (d.newn || d.newa)) { ev.preventDefault(); addRec(Number(d.newn || d.newa)); }
+});
+$("prevY").addEventListener("click", () => { year--; build(); });
+$("nextY").addEventListener("click", () => { year++; build(); });
+
+/* ===== sign-in + cloud sync (backend code lives in ./convex) =====
+   One budget per person, kept whole, newest copy wins. Sign-in = email, then a 6-digit code. */
+let convex = null, token = localStorage.getItem(SESSION_KEY) || "", user = null;
+let unsub = null, accessUnsub = null, pushTimer = null, dirty = false, pendingEmail = "";
+const errText = (e, fallback) => (e && typeof e.data === "string" && e.data) ? e.data : fallback;
+function setDot(state) { $("dot").className = "dot" + (state ? " " + state : ""); }
+function authErr(msg) { const e = $("authError"); e.textContent = msg || ""; e.hidden = !msg; }
+function showStep(n) { $("step1").hidden = n !== 1; $("step2").hidden = n !== 2; authErr(""); }
+
+function pushNow() {
+  return convex.mutation("budget:save", { token: token, data: JSON.stringify(data), updatedAt: data.updatedAt || 0 })
+    .then(() => { dirty = false; setDot("on"); })
+    .catch((e) => { console.warn("Cloud save failed:", e); setDot("err"); });
+}
+function cloudPush() {
+  if (!user) return;
+  dirty = true;
+  setDot("busy");
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(pushNow, 800);
+}
+function stopSync() {
+  [unsub, accessUnsub].forEach((u) => { if (u) { try { u(); } catch (e) {} } });
+  unsub = accessUnsub = null;
+  clearTimeout(pushTimer);
+}
+function startSync() {
+  stopSync();
+  unsub = convex.onUpdate("budget:get", { token: token }, (row) => {
+    if (row === null) { signedOut("Your sign-in expired. Please sign in again."); return; }
+    if (row.data == null) { if (data.updatedAt > 0) pushNow(); else setDot("on"); return; } // never push an untouched empty budget
+    if (row.updatedAt > data.updatedAt) {
+      let remote = null;
+      try { remote = tidy(JSON.parse(row.data)); } catch (e) { console.warn("Bad cloud data", e); }
+      if (remote) {
+        remote.updatedAt = row.updatedAt;
+        data = remote;
+        try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+        build();
+      }
+    }
+    if (data.updatedAt > row.updatedAt) pushNow(); else setDot("on");
+  }, (e) => { console.warn("Sync error:", e); setDot("err"); });
+  if (user.isAdmin) {
+    accessUnsub = convex.onUpdate("access:list", { token: token }, renderAccess, (e) => console.warn("Access list error:", e));
+  }
+}
+function signedIn(u) {
+  user = u;
+  document.body.classList.remove("gated");
+  $("acctEmail").textContent = u.email;
+  $("adminBox").hidden = !u.isAdmin;
+  setDot("busy");
+  startSync();
+}
+// Signing out removes this device's copy; the cloud keeps everything.
+function signedOut(msg) {
+  stopSync();
+  user = null; token = ""; dirty = false;
+  localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(KEY);
+  data = load();
+  build();
+  if ($("acct").open) $("acct").close();
+  setDot("");
+  document.body.classList.add("gated");
+  showStep(1);
+  if (msg) authErr(msg);
+}
+function renderAccess(rows) {
+  const host = $("accessList");
+  host.textContent = "";
+  (rows || []).forEach((r) => {
+    const line = el("div", "arow");
+    line.appendChild(el("span", "", r.email));
+    const x = el("button", "", "\u2715");
+    x.setAttribute("aria-label", "Remove " + r.email);
+    x.addEventListener("click", () => {
+      if (confirm("Remove " + r.email + "? They are signed out everywhere.")) convex.mutation("access:remove", { token: token, id: r.id }).catch((e) => console.warn(e));
+    });
+    line.appendChild(x);
+    host.appendChild(line);
+  });
+}
+
+$("authSend").addEventListener("click", async () => {
+  const email = $("authEmail").value.trim();
+  if (!email) return authErr("Enter your email.");
+  $("authSend").disabled = true;
+  try {
+    await convex.action("auth:requestCode", { email: email });
+    pendingEmail = email; showStep(2); $("authCode").value = ""; $("authCode").focus();
+  } catch (e) { authErr(errText(e, "Couldn't send the code. Check the email and try again.")); }
+  finally { $("authSend").disabled = false; }
+});
+$("authBack").addEventListener("click", () => showStep(1));
+$("authVerify").addEventListener("click", async () => {
+  const code = $("authCode").value.trim();
+  if (!code) return authErr("Enter the 6-digit code.");
+  $("authVerify").disabled = true;
+  try {
+    const r = await convex.action("auth:verifyCode", { email: pendingEmail, code: code });
+    token = r.token; localStorage.setItem(SESSION_KEY, token);
+    const me = await convex.query("auth:me", { token: token });
+    signedIn(me || { email: r.email, isAdmin: false });
+  } catch (e) { authErr(errText(e, "That code didn't work. Try again.")); }
+  finally { $("authVerify").disabled = false; }
+});
+$("authEmail").addEventListener("keydown", (e) => { if (e.key === "Enter") $("authSend").click(); });
+$("authCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("authVerify").click(); });
+$("acctBtn").addEventListener("click", () => $("acct").showModal());
+$("acctClose").addEventListener("click", () => $("acct").close());
+$("signOut").addEventListener("click", async () => {
+  if (dirty) { clearTimeout(pushTimer); await pushNow(); }
+  if (dirty && !confirm("Some recent changes could not be saved to the cloud. Sign out anyway and lose them?")) return;
+  convex.mutation("auth:signOut", { token: token }).catch(() => {});
+  signedOut();
+});
+$("accessAdd").addEventListener("click", async () => {
+  const err = $("accessErr"), email = $("accessEmail").value.trim();
+  err.hidden = true;
+  if (!email) return;
+  try { await convex.mutation("access:add", { token: token, email: email }); $("accessEmail").value = ""; }
+  catch (e) { err.textContent = errText(e, "Couldn't add that email."); err.hidden = false; }
+});
+$("accessEmail").addEventListener("keydown", (e) => { if (e.key === "Enter") $("accessAdd").click(); });
+
+build();
+
+/* Load the Convex client from whichever CDN this network allows; each try is time-boxed. */
+function imp(url, ms) {
+  return Promise.race([import(url), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+}
+(async () => {
+  let lib = null;
+  for (const u of [
+    "https://esm.sh/convex@1.44.0/browser",
+    "https://cdn.jsdelivr.net/npm/convex@1.44.0/browser/+esm",
+    "https://esm.run/convex@1.44.0/browser",
+    "https://unpkg.com/convex@1.44.0/dist/esm/browser/index.js?module"
+  ]) {
+    try { const m = await imp(u, 6000); if (m && m.ConvexClient) { lib = m; break; } }
+    catch (e) { console.warn("Convex CDN unavailable:", u, e && e.message); }
+  }
+  if (!lib) { authErr("Couldn't finish loading. Check the connection (a VPN or ad-blocker can cause this) and reload."); return; }
+  convex = new lib.ConvexClient(CONVEX_URL, { unsavedChangesWarning: false });
+  $("authSend").disabled = false;
+  if (!token) return;
+  try {
+    const me = await convex.query("auth:me", { token: token });
+    if (me) signedIn(me); else signedOut("Your sign-in expired. Please sign in again.");
+  } catch (e) { authErr("Couldn't reach the server. Reload to try again."); }
+})();
+</script>
+</body>
+</html>
